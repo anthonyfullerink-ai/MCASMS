@@ -20,6 +20,12 @@ const LICENSE_SECRET = "MCAT_SECRET_PROD_KEY_2026";
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "offgrid-saas-core-1e97a9";
 const LOCAL_CACHE_PATH = path.join(__dirname, '../../.device_tokens_cache.json');
 
+// Resolve Firebase service account JSON from either env var name (must be raw JSON)
+function getServiceAccountRaw() {
+  const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_KEY || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  return raw.startsWith('{') ? raw : '';
+}
+
 // Initialize Firebase Admin safely
 let firestoreDb = null;
 let messagingService = null;
@@ -27,14 +33,15 @@ function initFirebase() {
   if (!initializeApp) return { db: null, msg: null };
   try {
     if (getApps().length === 0) {
-      if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-        const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+      const saRaw = getServiceAccountRaw();
+      if (saRaw) {
+        const sa = JSON.parse(saRaw);
         initializeApp({
           credential: cert(sa),
           projectId: sa.project_id || PROJECT_ID
         });
       } else {
-        initializeApp({ projectId: PROJECT_ID });
+        return { db: null, msg: null };
       }
     }
     if (!firestoreDb) firestoreDb = getFirestore();
@@ -225,7 +232,7 @@ exports.handler = async (event) => {
 
   // Lookup Device Token
   let deviceRecord = null;
-  if (db && process.env.FIREBASE_SERVICE_ACCOUNT) {
+  if (db && getServiceAccountRaw()) {
     try {
       const doc = await db.collection('device_tokens').doc(licenseKey).get();
       if (doc.exists) {
@@ -256,7 +263,7 @@ exports.handler = async (event) => {
   // Dispatch FCM High-Priority Data Payload
   let fcmResult = null;
   try {
-    if (msg && process.env.FIREBASE_SERVICE_ACCOUNT) {
+    if (msg && getServiceAccountRaw()) {
       const fcmPayload = {
         token: deviceRecord.fcm_token,
         data: {
