@@ -43,7 +43,7 @@ function initFirestore() {
         return null;
       }
     }
-    firestoreDb = getFirestore();
+    firestoreDb = getFirestore(getApps()[0], process.env.FIREBASE_DATABASE_ID || 'default');
     return firestoreDb;
   } catch (e) {
     console.warn("Firestore init warning (will use local cache fallback):", e.message);

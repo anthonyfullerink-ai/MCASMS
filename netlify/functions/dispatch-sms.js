@@ -44,7 +44,7 @@ function initFirebase() {
         return { db: null, msg: null };
       }
     }
-    if (!firestoreDb) firestoreDb = getFirestore();
+    if (!firestoreDb) firestoreDb = getFirestore(getApps()[0], process.env.FIREBASE_DATABASE_ID || 'default');
     if (!messagingService) messagingService = getMessaging();
     return { db: firestoreDb, msg: messagingService };
   } catch (e) {
